@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import create_engine, text
+from pydantic import BaseModel
 
 
 app = FastAPI(title="API de Pets e Tutores - Projeto Integrador")
@@ -16,6 +17,56 @@ DATABASE_URL = f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}/{DB_NAME}"
 
 engine = create_engine(DATABASE_URL)
 
+
+class TutorCreate(BaseModel):
+   nome: str
+   telefone: str
+
+
+class PetCreate(BaseModel):
+   nome: str
+   especie: str
+   tutor_id: int
+
+
+@app.post("/tutores", status_code=201)
+def criartutor(tutor: TutorCreate):
+   with engine.begin() as conexao:
+       resultado = conexao.execute(
+           text("INSERT INTO tutores (nome, telefone) VALUES (:nome, :telefone)"),
+           {"nome": tutor.nome, "telefone": tutor.telefone}
+       )
+       return {
+           "id": resultado.lastrowid,
+           "nome": tutor.nome,
+           "telefone": tutor.telefone
+       }
+
+
+@app.post("/pets", status_code=201)
+def criarpet(pet: PetCreate):
+   with engine.begin() as conexao:
+  
+       tutor_existe = conexao.execute(
+           text("SELECT id FROM tutores WHERE id = :id"),
+           {"id": pet.tutor_id}
+       ).fetchone()
+
+
+       if not tutor_existe:
+           raise HTTPException(status_code=404, detail="Tutor não encontrado para vincular o pet")
+
+
+       resultado = conexao.execute(
+           text("INSERT INTO pets (nome, especie, tutor_id) VALUES (:nome, :especie, :tutor_id)"),
+           {"nome": pet.nome, "especie": pet.especie, "tutor_id": pet.tutor_id}
+       )
+       return {
+           "id": resultado.lastrowid,
+           "nome": pet.nome,
+           "especie": pet.especie,
+           "tutor_id": pet.tutor_id
+       }
 
 @app.get("/tutores")
 def listartutores():
