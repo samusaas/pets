@@ -1,48 +1,67 @@
 from fastapi import FastAPI, HTTPException
+from sqlalchemy import create_engine, text
 
 
-app = FastAPI(title="API de Pets e Tutores")
+app = FastAPI(title="API de Pets e Tutores - Projeto Integrador")
 
 
-# Dados simulados
-tutores_db = [
-    {"id": 1, "nome": "Ana Souza", "telefone": "47999998888"},
-    {"id": 2, "nome": "Carlos Silva", "telefone": "47988887777"}
-]
+DB_USER = "root"
+DB_PASSWORD = "root"  
+DB_HOST = "localhost"
+DB_NAME = "aula_rest"
 
 
-pets_db = [
-    {"id": 1, "nome": "Mel", "especie": "Cachorro", "tutor_id": 1},
-    {"id": 2, "nome": "Thor", "especie": "Gato", "tutor_id": 1},
-    {"id": 3, "nome": "Bolinha", "especie": "Cachorro", "tutor_id": 2}
-]
+DATABASE_URL = f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}/{DB_NAME}"
 
 
-#  Endpoint: Listar tutores
+engine = create_engine(DATABASE_URL)
+
+
 @app.get("/tutores")
 def listartutores():
-    return tutores_db
+    with engine.connect() as conexao:
+        resultado = conexao.execute(text("SELECT * FROM tutores"))
+        # Converte o resultado do banco em uma lista de dicionários
+        tutores = [dict(row._mapping) for row in resultado]
+        return tutores
 
 
-# Endpoint: Consultar tutor por ID
 @app.get("/tutores/{tutor_id}")
 def consultartutor(tutor_id: int):
-    for tutor in tutores_db:
-        if tutor["id"] == tutor_id:
-            return tutor
-    raise HTTPException(status_code=404, detail="Tutor não encontrado")
+    with engine.connect() as conexao:
+        resultado = conexao.execute(
+            text("SELECT * FROM tutores WHERE id = :id"),
+            {"id": tutor_id}
+        ).fetchone()
+       
+        if not resultado:
+            raise HTTPException(status_code=404, detail="Tutor não encontrado")
+           
+        return dict(resultado._mapping)
 
 
-#  Endpoint: Listar pets
 @app.get("/pets")
 def listarpets():
-    return pets_db
+    with engine.connect() as conexao:
+        resultado = conexao.execute(text("SELECT * FROM pets"))
+        pets = [dict(row._mapping) for row in resultado]
+        return pets
 
 
-# Endpoint: Consultar pet por ID
 @app.get("/pets/{pet_id}")
 def consultarpet(pet_id: int):
-    for pet in pets_db:
-        if pet["id"] == pet_id:
-            return pet
-    raise HTTPException(status_code=404, detail="Pet não encontrado")
+    with engine.connect() as conexao:
+        resultado = conexao.execute(
+            text("SELECT * FROM pets WHERE id = :id"),
+            {"id": pet_id}
+        ).fetchone()
+       
+        if not resultado:
+            raise HTTPException(status_code=404, detail="Pet não encontrado")
+           
+        return dict(resultado._mapping)
+
+
+
+
+
