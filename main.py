@@ -21,7 +21,6 @@ engine = create_engine(DATABASE_URL)
 def listartutores():
     with engine.connect() as conexao:
         resultado = conexao.execute(text("SELECT * FROM tutores"))
-        # Converte o resultado do banco em uma lista de dicionários
         tutores = [dict(row._mapping) for row in resultado]
         return tutores
 
